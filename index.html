@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FEEDorCHEAT</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            color: #e0e0e0;
+            overflow: hidden;
+            /* Prevent scrollbars */
+            background: linear-gradient(135deg, #ff00ff, #00ffff, #ffff00, #ff0000);
+            background-size: 400% 400%;
+            animation: animated-gradient 20s ease infinite;
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: -1;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            padding: 1rem;
+            gap: 1rem;
+            position: relative;
+            /* Needed for absolute positioning of children */
+        }
+
+        .text-shadow-glow {
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5), 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .glass-morphism {
+            background: rgba(22, 36, 71, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .top-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 95%;
+            padding: 10px 20px;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.5rem;
+            flex-grow: 1;
+        }
+
+        .coin-display {
+            font-size: 1.5rem;
+            color: #ffd700;
+            text-shadow: 0 0 5px #ffae00;
+            display: flex;
+            align-items: center;
+        }
+
+        .glowing-coin {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(ellipse at center, #ffee9c 0%, #ffd700 50%, #f9a602 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 5px #ffd700, 0 0 10px #ffae00;
+            vertical-align: middle;
+            margin: 0 8px;
+        }
+
+        .creature-display {
+            width: 95%;
+            height: 50vh;
+            position: relative;
+            cursor: none;
+            /* Hide cursor for better interaction feel */
+            overflow: hidden;
+        }
+
+        .custom-cursor {
+            position: absolute;
+            font-size: 2rem;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            /* So it doesn't block mouse events */
+            z-index: 200;
+            display: none;
+        }
+
+        .goal {
+            position: absolute;
+            width: 10px;
+            height: 30%;
+            background-color: rgba(255, 255, 255, 0.2);
+            top: 35%;
+        }
+
+        .goal.left {
+            left: 0;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .goal.right {
+            right: 0;
+            border-radius: 10px 0 0 10px;
+        }
+
+        .egg {
+            width: 100px;
+            height: 140px;
+            background: radial-gradient(circle at 50% 100%, #f0f0f0, #d0d0d0);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 15px #ffffff, 0 0 30px #ffffff;
+        }
+
+        .egg.cracking {
+            animation: shake 0.5s infinite;
+        }
+
+        .creature {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            position: absolute;
+            /* Allows free movement over the whole page */
+            z-index: 100;
+            /* Make sure it's on top of other UI */
+        }
+
+        .creature-body {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: #00ff00;
+            box-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00, 0 0 60px #00ff00;
+            animation: glow-pulse 1.5s infinite;
+            transition: background-color 0.5s, box-shadow 0.5s;
+        }
+
+        .eye {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: #fff;
+            border-radius: 50%;
+            top: 22px;
+            overflow: hidden;
+            transition: height 0.2s ease-in-out, top 0.2s ease-in-out, border-radius 0.2s ease-in-out;
+        }
+
+        .eye.left {
+            left: 18px;
+        }
+
+        .eye.right {
+            right: 18px;
+        }
+
+        .pupil {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #1a1a2e;
+            border-radius: 50%;
+            top: 5px;
+            left: 5px;
+            transition: top 0.2s, left 0.2s;
+        }
+
+        .ball {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #00ffff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+            z-index: 50;
+        }
+
+        .winner-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700, 0 0 20px #ffae00, 0 0 30px #ffae00;
+            animation: winner-glow 1.5s infinite alternate;
+            z-index: 300;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            opacity: 0;
+            animation: confetti-fall 3s ease-out forwards;
+        }
+
+        .cocoon {
+            width: 80px;
+            height: 110px;
+            background: radial-gradient(circle, #8b5a2b, #5a3a1a);
+            border-radius: 50%;
+            border: 3px solid #4a2a0a;
+            box-shadow: inset 0 0 15px #3a1a0a;
+            display: none;
+            position: absolute;
+            top: -15px;
+            left: 0;
+        }
+
+        .creature.cocooned .creature-body,
+        .creature.cocooned .eye {
+            display: none;
+        }
+
+        .creature.cocooned .cocoon {
+            display: block;
+        }
+
+        .creature.resting .creature-body {
+            animation: resting-pulse 2s ease-in-out infinite;
+        }
+
+        .creature.wiggling {
+            animation: wiggle 0.5s;
+        }
+
+        .creature.sad .eye {
+            height: 10px;
+            top: 30px;
+            border-radius: 50% 50% 0 0;
+        }
+
+        .creature.sleepy .eye {
+            height: 5px;
+        }
+
+        @keyframes animated-gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes resting-pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes winner-glow {
+            from {
+                opacity: 0.7;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-10vh) rotateZ(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(70vh) rotateZ(720deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes wiggle {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            25% {
+                transform: rotate(-15deg);
+            }
+
+            75% {
+                transform: rotate(15deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1) translate(-50%, -50%);
+            }
+
+            50% {
+                transform: scale(1.05) translate(-50%, -50%);
+            }
+        }
+
+        @keyframes shake {
+            0% {
+                transform: translate(calc(-50% + 1px), calc(-50% + 1px)) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(calc(-50% - 1px), calc(-50% - 2px)) rotate(-1deg);
+            }
+
+            100% {
+                transform: translate(calc(-50% + 1px), calc(-50% - 2px)) rotate(-1deg);
+            }
+        }
+
+        @keyframes glow-pulse {
+
+            0%,
+            100% {
+                opacity: 0.8;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes jump {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0);
+            }
+
+            25% {
+                transform: translateY(-30px) rotate(-10deg);
+            }
+
+            50% {
+                transform: translateY(0) rotate(5deg);
+            }
+
+            75% {
+                transform: translateY(-15px) rotate(-5deg);
+            }
+        }
+
+        .creature.jumping {
+            animation: jump 0.8s ease-in-out infinite;
+            /* Loop jump when seeking */
+        }
+
+        .stats-and-actions {
+            width: 95%;
+            max-width: 800px;
+            padding: 10px;
+        }
+
+        .stat-bar {
+            background: transparent;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .stat-bar .bar {
+            background-color: rgba(0, 0, 0, 0.3);
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            border-radius: 5px;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .action-btn {
+            background: rgba(22, 36, 71, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s, box-shadow 0.3s;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 100%;
+        }
+
+        .action-btn:hover {
+            background-color: rgba(31, 64, 111, 0.7);
+        }
+
+        .action-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-box {
+            position: absolute;
+            top: 30px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 10;
+            display: none;
+        }
+
+        /* Shop Styles */
+        .shop-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 400;
+        }
+
+        .shop-content {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .shop-item {
+            margin: 15px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collectable {
+            position: absolute;
+            animation: float 6s ease-in-out infinite;
+            cursor: grab;
+            z-index: 150;
+        }
+
+        .collectable.dragging {
+            cursor: grabbing;
+            animation: none;
+            z-index: 160;
+            /* Appear on top while dragging */
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        /* Buy Me a Coffee Button Styles */
+        .buy-me-a-coffee-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 10px 15px;
+            background-color: rgba(255, 221, 0, 0.15);
+            /* Semi-transparent yellow */
+            color: #ffd700;
+            /* Gold color to match coins */
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(255, 221, 0, 0.3);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 221, 0, 0.3), 0 0 20px rgba(255, 221, 0, 0.2);
+            text-shadow: 0 0 5px rgba(255, 221, 0, 0.7);
+        }
+
+        .buy-me-a-coffee-btn:hover {
+            background-color: rgba(255, 221, 0, 0.3);
+            box-shadow: 0 0 15px rgba(255, 221, 0, 0.5), 0 0 30px rgba(255, 221, 0, 0.3);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .buy-me-a-coffee-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Hide on smaller screens to be non-intrusive */
+        @media (max-height: 720px),
+        (max-width: 900px) {
+            .buy-me-a-coffee-btn {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-overlay"></div>
+    <div class="game-container">
+        <h1 class="text-5xl font-bold mb-2 tracking-widest text-shadow-glow">FEEDorCHEAT</h1>
+        <div id="purchased-items-container" class="flex flex-wrap justify-center items-center gap-4 mb-2"></div>
+        <div class="top-ui glass-morphism" id="top-ui" style="display: none;">
+            <div class="coin-display">
+                Pet: <div class="glowing-coin"></div> <span id="pet-coin-count">0</span>
+            </div>
+            <div class="score-board" id="score-board">
+                <div>Pet: <span id="pet-score">0</span></div>
+                <div>You: <span id="player-score">0</span></div>
+            </div>
+            <div class="coin-display">
+                You: <div class="glowing-coin"></div> <span id="player-coin-count">0</span>
+            </div>
+        </div>
+        <div class="message-box" id="message-box"></div>
+        <div class="creature-display glass-morphism" id="creature-display">
+            <div class="goal left"></div>
+            <div class="goal right"></div>
+            <div id="collectables-container"></div>
+            <div id="game-elements">
+                <div class="egg" id="egg"></div>
+                <div class="ball" id="ball" style="display: none;"></div>
+            </div>
+            <div class="custom-cursor" id="custom-cursor">👊</div>
+        </div>
+
+        <div class="stats-and-actions glass-morphism">
+            <div id="controls-container" class="p-4 grid grid-cols-4 gap-x-6 gap-y-2 items-center"
+                style="display: none;">
+                <!-- Row 1 -->
+                <div class="stat-bar col-span-3">
+                    <div>Hunger</div>
+                    <div class="bar">
+                        <div id="hunger-bar" class="bar-inner"></div>
+                    </div>
+                </div>
+                <button id="feed-button" class="action-btn">Feed</button>
+
+                <!-- Row 2 -->
+                <div class="stat-bar col-span-3">
+                    <div>Happiness</div>
+                    <div class="bar">
+                        <div id="happiness-bar" class="bar-inner"></div>
+                    </div>
+                </div>
+                <button id="play-button" class="action-btn">Play</button>
+
+                <!-- Row 3 -->
+                <div class="stat-bar col-span-3">
+                    <div>Cleanliness</div>
+                    <div class="bar">
+                        <div id="cleanliness-bar" class="bar-inner"></div>
+                    </div>
+                </div>
+                <button id="clean-button" class="action-btn">Clean</button>
+
+                <!-- Row 4 -->
+                <div class="stat-bar col-span-3">
+                    <div>Age: <span id="age">0</span></div>
+                </div>
+                <button id="pause-button" class="action-btn">Pause</button>
+
+                <!-- Row 5 -->
+                <button id="shop-button" class="action-btn col-span-2">Shop</button>
+                <button id="restart-button" class="action-btn col-span-2" style="display: none;">New Egg</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="shop-modal" id="shop-modal">
+        <div class="shop-content glass-morphism">
+            <h2 class="text-3xl mb-4 text-shadow-glow">Collectables Shop</h2>
+            <div id="shop-items"></div>
+            <button id="close-shop-button" class="mt-4 action-btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Buy Me a Coffee Link -->
+    <a href="https://buymeacoffee.com/ifuturegames" target="_blank" rel="noopener noreferrer"
+        class="buy-me-a-coffee-btn">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path
+                d="M20.34,5.82a1,1,0,0,0-1.14-.32l-2.73.91A1,1,0,0,0,16,6.5v.23a1,1,0,0,0,.29.74,1,1,0,0,0,.75.3H19.5a1,1,0,0,0,0-2Zm-3.84,6.52a1,1,0,0,0-1,.95,3.76,3.76,0,0,1-3.75,3.75h-.5a3.76,3.76,0,0,1-3.75-3.75,1,1,0,0,0-2,0,5.76,5.76,0,0,0,5.75,5.75h.5a5.76,5.76,0,0,0,5.75-5.75A1,1,0,0,0,16.5,12.34ZM18,3.5H6a3,3,0,0,0-3,3V15.7a3,3,0,0,0,3,3H9.37a1,1,0,0,0,1-.76,1.76,1.76,0,0,1,3.26,0,1,1,0,0,0,1,.76H18a3,3,0,0,0,3-3V6.5A3,3,0,0,0,18,3.5Zm1,12.2a1,1,0,0,1-1,1H15.63a3.76,3.76,0,0,0-7.26,0H6a1,1,0,0,1-1-1V6.5a1,1,0,0,1,1-1H18a1,1,0,0,1,1,1Z" />
+        </svg>
+        <span>Buy me a coffee</span>
+    </a>
+
+    <script>
+        // DOM Elements
+        const gameContainer = document.querySelector('.game-container');
+        const creatureDisplay = document.getElementById('creature-display');
+        const customCursor = document.getElementById('custom-cursor');
+        const topUi = document.getElementById('top-ui');
+        const scoreBoard = document.getElementById('score-board');
+        const petScoreDisplay = document.getElementById('pet-score');
+        const playerScoreDisplay = document.getElementById('player-score');
+        const petCoinCountDisplay = document.getElementById('pet-coin-count');
+        const playerCoinCountDisplay = document.getElementById('player-coin-count');
+        const controlsContainer = document.getElementById('controls-container');
+        const hungerBar = document.getElementById('hunger-bar');
+        const happinessBar = document.getElementById('happiness-bar');
+        const cleanlinessBar = document.getElementById('cleanliness-bar');
+        const ageDisplay = document.getElementById('age');
+        const feedButton = document.getElementById('feed-button');
+        const playButton = document.getElementById('play-button');
+        const cleanButton = document.getElementById('clean-button');
+        const shopButton = document.getElementById('shop-button');
+        const pauseButton = document.getElementById('pause-button');
+        const messageBox = document.getElementById('message-box');
+        const restartButton = document.getElementById('restart-button');
+        const shopModal = document.getElementById('shop-modal');
+        const shopItemsContainer = document.getElementById('shop-items');
+        const closeShopButton = document.getElementById('close-shop-button');
+
+        // Game State
+        let gameState = {
+            isHatched: false, isAlive: false, age: 0,
+            hunger: 100, happiness: 100, cleanliness: 100,
+            hatchProgress: 0, hatchTime: 10, lastMoveTime: 0,
+            petScore: 0, playerScore: 0, petCoins: 3, playerCoins: 0,
+            isSoloPlay: false, isCocooned: false, isResting: false, isPaused: false, matchOver: false,
+            matchesPlayedSinceRest: 0, petCoinsEarnedSinceRest: 0,
+        };
+        let ballState = { x: 150, y: 100, vx: 2, vy: -1.5, radius: 15, stuckTime: 0 };
+        // Updated creature state to include item interaction properties
+        let creatureState = {
+            x: 0, y: 0, radius: 40, targetX: 0, targetY: 0,
+            petCarryingItem: null, petTargetItem: null
+        };
+        let animationFrameId = null;
+
+        let gameLoopInterval = null;
+        let ageInterval = null;
+        let blinkInterval = null;
+        let inactivityTimer = null;
+
+        // Drag and drop state
+        let draggedItem = null;
+        let offsetX, offsetY;
+
+        const collectables = [
+            { name: 'Glowing Orb', price: 3, style: 'width: 30px; height: 30px; background-color: #ff00ff; box-shadow: 0 0 15px #ff00ff, 0 0 25px #ff00ff; border-radius: 50%;' },
+            { name: 'Sparkle Dust', price: 6, style: 'width: 35px; height: 35px; background-color: #ffff00; box-shadow: 0 0 20px #ffff00, 0 0 30px #ffff00; border-radius: 0;' },
+            { name: 'Blue Crystal', price: 9, style: 'width: 25px; height: 40px; background-color: #00f6ff; box-shadow: 0 0 15px #00f6ff, 0 0 25px #00f6ff; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);' }
+        ];
+
+        // --- Game Functions ---
+
+        function showMessage(msg, duration = 3000) {
+            messageBox.textContent = msg;
+            messageBox.style.display = 'block';
+            setTimeout(() => { messageBox.style.display = 'none'; }, duration);
+        }
+
+        function updateCreatureColor() {
+            const creatureBody = document.querySelector('.creature-body');
+            if (!creatureBody) return;
+            if (gameState.hunger < 20 || gameState.happiness < 20) {
+                creatureBody.style.backgroundColor = '#ff4d4d'; creatureBody.style.boxShadow = '0 0 20px #ff4d4d, 0 0 40px #ff4d4d, 0 0 60px #ff4d4d';
+            } else if (gameState.hunger < 50) {
+                creatureBody.style.backgroundColor = '#ffa500'; creatureBody.style.boxShadow = '0 0 20px #ffa500, 0 0 40px #ff7700, 0 0 60px #ff7700';
+            } else if (gameState.happiness < 50) {
+                creatureBody.style.backgroundColor = '#4d4dff'; creatureBody.style.boxShadow = '0 0 20px #4d4dff, 0 0 40px #0000ff, 0 0 60px #0000ff';
+            } else if (gameState.happiness > 80) {
+                creatureBody.style.backgroundColor = '#4dff4d'; creatureBody.style.boxShadow = '0 0 25px #4dff4d, 0 0 45px #4dff4d, 0 0 65px #4dff4d';
+            } else {
+                creatureBody.style.backgroundColor = '#00ff00'; creatureBody.style.boxShadow = '0 0 20px #00ff00, 0 0 40px #00ff00, 0 0 60px #00ff00';
+            }
+        }
+
+        function updateUI() {
+            if (!gameState.isHatched) return;
+            hungerBar.style.width = `${gameState.hunger}%`;
+            happinessBar.style.width = `${gameState.happiness}%`;
+            cleanlinessBar.style.width = `${gameState.cleanliness}%`;
+            ageDisplay.textContent = gameState.age;
+            petScoreDisplay.textContent = gameState.petScore;
+            playerScoreDisplay.textContent = gameState.playerScore;
+            petCoinCountDisplay.textContent = gameState.petCoins;
+            playerCoinCountDisplay.textContent = gameState.playerCoins;
+            updateCreatureColor();
+        }
+
+        function startBlinking() {
+            blinkInterval = setInterval(() => {
+                const eyes = document.querySelectorAll('.creature .eye');
+                if (eyes.length > 0 && gameState.isAlive && !gameState.isCocooned && !gameState.isResting) {
+                    eyes.forEach(eye => eye.style.height = '1px');
+                    setTimeout(() => { eyes.forEach(eye => eye.style.height = '20px'); }, 200);
+                }
+            }, 2000 + Math.random() * 3000);
+        }
+
+        function hatch() {
+            gameState.isHatched = true;
+            gameState.isAlive = true;
+            document.getElementById('egg').style.display = 'none';
+            document.getElementById('ball').style.display = 'block';
+            topUi.style.display = 'flex';
+
+            const creature = document.createElement('div');
+            creature.className = 'creature';
+            creature.innerHTML = `<div class="creature-body"></div><div class="eye left"><div class="pupil"></div></div><div class="eye right"><div class="pupil"></div></div><div class="cocoon"></div>`;
+
+            const displayRect = creatureDisplay.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+
+            creatureState.x = (displayRect.left - containerRect.left) + (displayRect.width / 2);
+            creatureState.y = (displayRect.top - containerRect.top) + (displayRect.height / 2);
+            creatureState.targetX = creatureState.x;
+            creatureState.targetY = creatureState.y;
+
+            creature.style.left = `${creatureState.x - creatureState.radius}px`;
+            creature.style.top = `${creatureState.y - creatureState.radius}px`;
+            gameContainer.appendChild(creature);
+
+            showMessage('It hatched!', 4000);
+            controlsContainer.style.display = 'grid';
+            restartButton.style.display = 'block';
+            feedButton.style.display = 'block';
+            playButton.style.display = 'block';
+            cleanButton.style.display = 'block';
+            shopButton.style.display = 'block';
+            pauseButton.style.display = 'block';
+            updateUI(); // To show initial coin counts
+
+            startGameLoop();
+            startBlinking();
+            physicsLoop();
+            resetInactivityTimer();
+        }
+
+        function handleFeed() {
+            if (!gameState.isAlive || gameState.isCocooned || gameState.isPaused) return;
+            gameState.hunger = Math.min(100, gameState.hunger + 25);
+            gameState.cleanliness = Math.max(0, gameState.cleanliness - 5);
+            showMessage('Yum!');
+            updateUI();
+        }
+
+        function handlePlay() {
+            if (!gameState.isAlive || gameState.isCocooned || gameState.isPaused) return;
+            gameState.happiness = Math.min(100, gameState.happiness + 20);
+            gameState.hunger = Math.max(0, gameState.hunger - 7);
+            const creature = document.querySelector('.creature');
+            if (creature) {
+                creature.classList.add('wiggling');
+                setTimeout(() => creature.classList.remove('wiggling'), 500);
+            }
+            showMessage('Weee!');
+            updateUI();
+        }
+
+        function handleClean() {
+            if (!gameState.isAlive || gameState.isPaused) return;
+
+            if (gameState.isCocooned) {
+                gameState.isCocooned = false;
+                document.querySelector('.creature')?.classList.remove('cocooned');
+                showMessage('Pet has emerged, clean and refreshed!');
+            } else {
+                showMessage('Squeaky clean!');
+            }
+            gameState.cleanliness = 100;
+            updateUI();
+        }
+
+        function stopGame(reason) {
+            gameState.isAlive = false;
+            cancelAnimationFrame(animationFrameId);
+            clearInterval(gameLoopInterval);
+            clearInterval(ageInterval);
+            clearInterval(blinkInterval);
+            clearTimeout(inactivityTimer);
+
+            const creature = document.querySelector('.creature');
+            if (creature) {
+                creature.style.transition = 'opacity 1s, transform 1s';
+                creature.style.opacity = '0.3';
+                creature.style.transform = 'scale(0.8) rotate(15deg)';
+                creature.classList.remove('jumping');
+            }
+            document.getElementById('ball').style.display = 'none';
+
+            if (reason === 'death') {
+                topUi.style.display = 'none';
+                showMessage('Your pet has gone to the great LED farm in the sky.', 5000);
+            }
+
+            controlsContainer.style.display = 'grid';
+            restartButton.style.display = 'block';
+            feedButton.style.display = 'none';
+            playButton.style.display = 'none';
+            cleanButton.style.display = 'none';
+            shopButton.style.display = 'none';
+            pauseButton.style.display = 'none';
+        }
+
+        function triggerConfetti(winnerText) {
+            const winnerTextEl = document.createElement('div');
+            winnerTextEl.className = 'winner-text';
+            winnerTextEl.textContent = winnerText;
+            creatureDisplay.appendChild(winnerTextEl);
+
+            for (let i = 0; i < 150; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.top = `${-20 - Math.random() * 20}px`;
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                confetti.style.animationDelay = `${Math.random() * 2}s`;
+                creatureDisplay.appendChild(confetti);
+            }
+        }
+
+        function endMatch() {
+            gameState.matchOver = true;
+            gameState.matchesPlayedSinceRest++;
+            let winner;
+            if (gameState.playerScore >= 21) {
+                winner = 'You Win!';
+                gameState.playerCoins++;
+                showMessage("You won the match! +1 Coin", 5000);
+            } else {
+                winner = 'Pet Wins!';
+                gameState.petCoins++;
+                gameState.petCoinsEarnedSinceRest++;
+                showMessage("Pet won the match! +1 Coin", 5000);
+            }
+            triggerConfetti(winner);
+
+            setTimeout(() => {
+                const oldWinner = document.querySelector('.winner-text');
+                if (oldWinner) oldWinner.remove();
+                const oldConfetti = document.querySelectorAll('.confetti');
+                oldConfetti.forEach(c => c.remove());
+                gameState.petScore = 0;
+                gameState.playerScore = 0;
+                gameState.matchOver = false;
+                updateUI();
+
+                if (gameState.matchesPlayedSinceRest >= 2 || gameState.petCoinsEarnedSinceRest >= 2) {
+                    startRestPeriod();
+                }
+            }, 5000);
+        }
+
+        function startRestPeriod() {
+            if (!gameState.isAlive) return;
+            gameState.isResting = true;
+            gameState.matchesPlayedSinceRest = 0;
+            gameState.petCoinsEarnedSinceRest = 0;
+            document.getElementById('ball').style.display = 'none';
+            document.querySelector('.creature')?.classList.add('resting');
+            showMessage("Pet is resting with the ball...", 30000);
+            setTimeout(endRestPeriod, 30000);
+        }
+
+        function endRestPeriod() {
+            if (!gameState.isAlive) return;
+            gameState.isResting = false;
+            const creature = document.querySelector('.creature');
+            creature?.classList.remove('resting');
+
+            const ball = document.getElementById('ball');
+            ball.style.display = 'block';
+
+            const displayRect = creatureDisplay.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+            const creatureXInDisplay = creatureState.x - (displayRect.left - containerRect.left);
+            const creatureYInDisplay = creatureState.y - (displayRect.top - containerRect.top);
+
+            ballState.x = creatureXInDisplay;
+            ballState.y = creatureYInDisplay;
+            ballState.vx = (Math.random() - 0.5) * 8;
+            ballState.vy = (Math.random() - 0.5) * 8;
+
+            showMessage("Pet is ready to play again!");
+        }
+
+        function setCreatureTarget() {
+            const creatureElement = document.querySelector('.creature');
+            if (!creatureElement || gameState.isCocooned || (gameState.happiness > 60 && gameState.hunger > 40 && gameState.cleanliness > 0)) return;
+
+            const containerRect = gameContainer.getBoundingClientRect();
+            let targetX, targetY;
+            let isSeeking = false;
+
+            const getButtonCenter = (button) => {
+                const btnRect = button.getBoundingClientRect();
+                const x = (btnRect.left - containerRect.left) + (btnRect.width / 2);
+                const y = (btnRect.top - containerRect.top) + (btnRect.height / 2);
+                return { x, y };
+            };
+
+            if (gameState.hunger < 40) {
+                const pos = getButtonCenter(feedButton); targetX = pos.x; targetY = pos.y; isSeeking = true;
+            } else if (gameState.cleanliness <= 0) {
+                const pos = getButtonCenter(cleanButton); targetX = pos.x; targetY = pos.y; isSeeking = true;
+            } else {
+                const displayRect = creatureDisplay.getBoundingClientRect();
+                targetX = (displayRect.left - containerRect.left) + (Math.random() * (displayRect.width));
+                targetY = (displayRect.top - containerRect.top) + (Math.random() * (displayRect.height));
+                isSeeking = false;
+            }
+
+            creatureState.targetX = targetX;
+            creatureState.targetY = targetY;
+
+            if (isSeeking) { creatureElement.classList.add('jumping'); }
+            else { creatureElement.classList.remove('jumping'); }
+        }
+
+        function resetBall(displayRect) {
+            ballState.x = displayRect.width / 2;
+            ballState.y = displayRect.height / 2;
+            ballState.vx = (Math.random() - 0.5) * 4;
+            ballState.vy = (Math.random() - 0.5) * 4;
+            ballState.stuckTime = 0;
+        }
+
+        function physicsLoop() {
+            if (!gameState.isAlive) return;
+
+            const displayRect = creatureDisplay.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+            const creature = document.querySelector('.creature');
+            const ball = document.getElementById('ball');
+
+            if (!gameState.isResting && !gameState.matchOver && !gameState.isPaused) {
+                ballState.x += ballState.vx;
+                ballState.y += ballState.vy;
+                ballState.vx *= 0.99;
+                ballState.vy *= 0.99;
+
+                const ballSpeed = Math.sqrt(ballState.vx ** 2 + ballState.vy ** 2);
+                if (ballSpeed < 0.5) {
+                    ballState.stuckTime++;
+                } else {
+                    ballState.stuckTime = 0;
+                }
+
+                const goalHeight = displayRect.height * 0.3;
+                const goalYStart = displayRect.height * 0.35;
+                const isBallInGoalY = ballState.y > goalYStart && ballState.y < goalYStart + goalHeight;
+
+                if (ballState.x - ballState.radius < 10 && isBallInGoalY) {
+                    gameState.playerScore++;
+                    if (gameState.playerScore >= 21) { endMatch(); }
+                    showMessage("You scored!", 2000);
+                    resetBall(displayRect);
+                }
+                if (ballState.x + ballState.radius > displayRect.width - 10 && isBallInGoalY) {
+                    gameState.petScore++;
+                    if (gameState.petScore >= 21) { endMatch(); }
+                    showMessage("Pet scored!", 2000);
+                    resetBall(displayRect);
+                }
+
+                if (ballState.x + ballState.radius > displayRect.width || ballState.x - ballState.radius < 0) {
+                    ballState.vx *= -0.9;
+                    ballState.x = Math.max(ballState.radius, Math.min(displayRect.width - ballState.radius, ballState.x));
+                }
+                if (ballState.y + ballState.radius > displayRect.height || ballState.y - ballState.radius < 0) {
+                    ballState.vy *= -0.9;
+                    ballState.y = Math.max(ballState.radius, Math.min(displayRect.height - ballState.radius, ballState.y));
+                }
+                ball.style.left = `${ballState.x - ballState.radius}px`;
+                ball.style.top = `${ballState.y - ballState.radius}px`;
+            }
+
+            if (creature && !gameState.isCocooned) {
+                let currentTargetX, currentTargetY;
+                let speed = 0.03;
+                const isPlayful = gameState.happiness > 60 && gameState.hunger > 40 && gameState.cleanliness > 0 && !gameState.isResting && !gameState.isPaused;
+
+                if (gameState.isPaused) {
+                    let isMischievous = false;
+                    const collectableItems = Array.from(gameContainer.querySelectorAll('.collectable:not(.dragging)'));
+
+                    if (creatureState.petCarryingItem) {
+                        const item = creatureState.petCarryingItem;
+                        item.style.left = `${creatureState.x - creatureState.radius + 30}px`;
+                        item.style.top = `${creatureState.y - creatureState.radius + 40}px`;
+
+                        const distanceToDropTarget = Math.sqrt((creatureState.targetX - creatureState.x) ** 2 + (creatureState.targetY - creatureState.y) ** 2);
+                        if (distanceToDropTarget < 50) {
+                            creatureState.petCarryingItem = null;
+                            creatureState.targetX = 0;
+                        }
+                        isMischievous = true;
+                    } else if (creatureState.petTargetItem) {
+                        const distanceToItem = Math.sqrt((creatureState.targetX - creatureState.x) ** 2 + (creatureState.targetY - creatureState.y) ** 2);
+                        if (distanceToItem < 20) {
+                            creatureState.petCarryingItem = creatureState.petTargetItem;
+                            creatureState.petTargetItem = null;
+                            creatureState.targetX = Math.random() * window.innerWidth;
+                            creatureState.targetY = Math.random() * window.innerHeight;
+                        }
+                        isMischievous = true;
+                    } else if (collectableItems.length > 0 && Math.random() < 0.005) {
+                        const targetItem = collectableItems[Math.floor(Math.random() * collectableItems.length)];
+                        creatureState.petTargetItem = targetItem;
+                        creatureState.targetX = parseFloat(targetItem.style.left) + targetItem.offsetWidth / 2;
+                        creatureState.targetY = parseFloat(targetItem.style.top) + targetItem.offsetHeight / 2;
+                        isMischievous = true;
+                    }
+
+                    if (!isMischievous) {
+                        const distanceToTarget = Math.sqrt((creatureState.targetX - creatureState.x) ** 2 + (creatureState.targetY - creatureState.y) ** 2);
+                        if (distanceToTarget < 50 || creatureState.targetX === 0) {
+                            creatureState.targetX = Math.random() * window.innerWidth;
+                            creatureState.targetY = Math.random() * window.innerHeight;
+                        }
+                    }
+
+                    if (isMischievous || Math.random() < 0.3) creature.classList.add('jumping');
+                    else creature.classList.remove('jumping');
+
+                    currentTargetX = creatureState.targetX;
+                    currentTargetY = creatureState.targetY;
+                    speed = 0.02;
+
+                } else if (isPlayful) {
+                    const displayOffsetLeft = displayRect.left - containerRect.left;
+                    const displayOffsetTop = displayRect.top - containerRect.top;
+                    const fieldCenter = displayRect.width / 2;
+
+                    if (ballState.stuckTime > 120) {
+                        currentTargetX = displayOffsetLeft + ballState.x + (ballState.x < fieldCenter ? 20 : -20);
+                        currentTargetY = displayOffsetTop + ballState.y + (ballState.y < displayRect.height / 2 ? 20 : -20);
+                        speed = 0.1;
+                    } else if (ballState.x < fieldCenter && !gameState.isSoloPlay) {
+                        currentTargetX = displayOffsetLeft + (ballState.x * 0.5);
+                        currentTargetY = displayOffsetTop + ballState.y;
+                        speed = 0.07;
+                    } else {
+                        const aimY = displayRect.height / 2;
+                        const vectorX = displayRect.width - ballState.x;
+                        const vectorY = aimY - ballState.y;
+                        const mag = Math.sqrt(vectorX ** 2 + vectorY ** 2);
+                        currentTargetX = displayOffsetLeft + ballState.x - (vectorX / mag) * creatureState.radius;
+                        currentTargetY = displayOffsetTop + ballState.y - (vectorY / mag) * creatureState.radius;
+                        speed = 0.08;
+                    }
+                    creature.classList.remove('jumping');
+                } else {
+                    currentTargetX = creatureState.targetX;
+                    currentTargetY = creatureState.targetY;
+                }
+
+                creatureState.x += (currentTargetX - creatureState.x) * speed;
+                creatureState.y += (currentTargetY - creatureState.y) * speed;
+                creature.style.left = `${creatureState.x - creatureState.radius}px`;
+                creature.style.top = `${creatureState.y - creatureState.radius}px`;
+
+                if (!gameState.isResting && !gameState.isPaused) {
+                    const creatureXInDisplay = creatureState.x - (displayRect.left - containerRect.left);
+                    const creatureYInDisplay = creatureState.y - (displayRect.top - containerRect.top);
+                    const dx = ballState.x - creatureXInDisplay;
+                    const dy = ballState.y - creatureYInDisplay;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < ballState.radius + creatureState.radius) {
+                        gameState.happiness = Math.min(100, gameState.happiness + (isPlayful ? 0.5 : 2));
+                        const angle = Math.atan2(dy, dx);
+                        const force = isPlayful ? 10 : 7;
+                        ballState.vx = Math.cos(angle) * force;
+                        ballState.vy = Math.sin(angle) * force;
+                        ballState.stuckTime = 0;
+                    }
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(physicsLoop);
+        }
+
+        function petAutoFeed() {
+            if (gameState.petCoins > 0 && !gameState.isCocooned) {
+                gameState.petCoins--;
+                gameState.hunger = 100; // Fill to 100%
+                showMessage("Pet used a coin to eat!", 2000);
+                updateUI();
+            }
+        }
+
+        function gameLoop() {
+            if (!gameState.isAlive) return;
+
+            if (!gameState.isCocooned && !gameState.isResting && !gameState.isPaused && !gameState.matchOver) {
+                gameState.hunger = Math.max(0, gameState.hunger - 0.5);
+                gameState.happiness = Math.max(0, gameState.happiness - 0.75);
+                gameState.cleanliness = Math.max(0, gameState.cleanliness - 0.5);
+
+                if (gameState.hunger < 20) {
+                    petAutoFeed();
+                }
+
+                if (gameState.cleanliness <= 0) {
+                    gameState.isCocooned = true;
+                    document.querySelector('.creature')?.classList.add('cocooned');
+                    showMessage("Pet has formed a protective cocoon!");
+                }
+            } else if (gameState.isResting) {
+                gameState.happiness = Math.max(0, gameState.happiness - 0.75);
+            }
+
+            const now = Date.now();
+            if (now - gameState.lastMoveTime > 4000 && !gameState.isPaused) { setCreatureTarget(); gameState.lastMoveTime = now; }
+            if (gameState.hunger <= 0 || gameState.happiness <= 0) { stopGame('death'); }
+            updateUI();
+        }
+
+        function startGameLoop() {
+            gameLoopInterval = setInterval(gameLoop, 2000);
+            ageInterval = setInterval(() => { if (gameState.isAlive) { gameState.age++; updateUI(); } }, 5000);
+        }
+
+        function startHatching() {
+            const egg = document.getElementById('egg');
+            if (!egg) return;
+            showMessage('The egg is warming up...');
+            egg.removeEventListener('click', startHatching);
+            egg.style.cursor = 'default';
+            customCursor.style.display = 'none';
+            const hatchInterval = setInterval(() => {
+                gameState.hatchProgress++;
+                if (gameState.hatchProgress >= gameState.hatchTime / 2) { egg.classList.add('cracking'); }
+                if (gameState.hatchProgress >= gameState.hatchTime) { clearInterval(hatchInterval); egg.classList.remove('cracking'); hatch(); }
+            }, 1000);
+        }
+
+        function resetGame() {
+            cancelAnimationFrame(animationFrameId);
+            clearInterval(gameLoopInterval);
+            clearInterval(ageInterval);
+            clearInterval(blinkInterval);
+            clearTimeout(inactivityTimer);
+
+            gameState = { isHatched: false, isAlive: false, age: 0, hunger: 100, happiness: 100, cleanliness: 100, hatchProgress: 0, hatchTime: 10, lastMoveTime: 0, petScore: 0, playerScore: 0, petCoins: 3, playerCoins: 0, isSoloPlay: false, isCocooned: false, isResting: false, isPaused: false, matchOver: false, matchesPlayedSinceRest: 0, petCoinsEarnedSinceRest: 0 };
+            ballState = { x: 150, y: 100, vx: 2, vy: -1.5, radius: 15, stuckTime: 0 };
+            creatureState = { x: 0, y: 0, radius: 40, targetX: 0, targetY: 0, petCarryingItem: null, petTargetItem: null };
+
+
+            const existingCreature = document.querySelector('.creature');
+            if (existingCreature) existingCreature.remove();
+
+            const oldWinner = document.querySelector('.winner-text');
+            if (oldWinner) oldWinner.remove();
+
+            const oldConfetti = document.querySelectorAll('.confetti');
+            oldConfetti.forEach(c => c.remove());
+
+            // Remove any purchased collectables from the game container
+            const collectablesToRemove = document.querySelectorAll('.collectable');
+            collectablesToRemove.forEach(c => c.remove());
+
+            document.getElementById('collectables-container').innerHTML = '';
+            document.getElementById('purchased-items-container').innerHTML = '';
+
+
+            const gameElementsContainer = document.getElementById('game-elements');
+            gameElementsContainer.innerHTML = `<div class="egg" id="egg"></div><div class="ball" id="ball" style="display: none;"></div>`;
+            document.getElementById('egg').addEventListener('click', startHatching);
+
+            controlsContainer.style.display = 'none';
+            topUi.style.display = 'none';
+
+            updateUI();
+            showMessage('A new egg has appeared!', 3000);
+        }
+
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            gameState.isSoloPlay = false;
+            inactivityTimer = setTimeout(() => {
+                gameState.isSoloPlay = true;
+                showMessage("Pet is practicing alone...", 2000);
+            }, 20000); // 20 seconds of inactivity
+        }
+
+        function populateShop() {
+            shopItemsContainer.innerHTML = '';
+            collectables.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'shop-item';
+                itemEl.innerHTML = `
+                                        <span>${item.name} - <div class="glowing-coin" style="display: inline-block; vertical-align: middle;"></div> ${item.price}</span>
+                                        <button data-name="${item.name}" class="action-btn ml-4">Buy</button>
+                                    `;
+                shopItemsContainer.appendChild(itemEl);
+            });
+        }
+
+        function buyCollectable(name) {
+            const item = collectables.find(c => c.name === name);
+            if (item && gameState.playerCoins >= item.price) {
+                gameState.playerCoins -= item.price;
+                const collectableEl = document.createElement('div');
+                collectableEl.className = 'collectable';
+                collectableEl.style.cssText = item.style;
+                collectableEl.dataset.name = item.name;
+
+                // Position it randomly within the creature display area, but use coordinates relative to the game container
+                const displayRect = creatureDisplay.getBoundingClientRect();
+                const containerRect = gameContainer.getBoundingClientRect();
+                const initialX = (displayRect.left - containerRect.left) + Math.random() * (displayRect.width - 40);
+                const initialY = (displayRect.top - containerRect.top) + Math.random() * (displayRect.height - 40);
+
+                collectableEl.style.left = `${initialX}px`;
+                collectableEl.style.top = `${initialY}px`;
+
+                gameContainer.appendChild(collectableEl);
+                updateUI();
+            } else {
+                showMessage("Not enough coins!", 2000);
+            }
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            if (gameState.isPaused) {
+                pauseButton.textContent = 'Resume';
+                showMessage('Game Paused. Pet is free-roaming!', 100000); // Show until resumed
+                document.getElementById('ball').style.display = 'none';
+                creatureState.targetX = 0; // Reset target to trigger new random position
+            } else {
+                pauseButton.textContent = 'Pause';
+                messageBox.style.display = 'none';
+                document.getElementById('ball').style.display = 'block';
+                // Reset pet's state from any mischief
+                if (creatureState.petCarryingItem) {
+                    // Drop the item where it is
+                    creatureState.petCarryingItem = null;
+                }
+                creatureState.petTargetItem = null;
+                // Reset target to be near the ball
+                const displayRect = creatureDisplay.getBoundingClientRect();
+                const containerRect = gameContainer.getBoundingClientRect();
+                creatureState.targetX = (displayRect.left - containerRect.left) + ballState.x;
+                creatureState.targetY = (displayRect.top - containerRect.top) + ballState.y;
+            }
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('egg').addEventListener('click', startHatching);
+        feedButton.addEventListener('click', handleFeed);
+        playButton.addEventListener('click', handlePlay);
+        cleanButton.addEventListener('click', handleClean);
+        restartButton.addEventListener('click', resetGame);
+        pauseButton.addEventListener('click', togglePause);
+        shopButton.addEventListener('click', () => {
+            populateShop();
+            shopModal.style.display = 'flex';
+        });
+        closeShopButton.addEventListener('click', () => shopModal.style.display = 'none');
+        shopItemsContainer.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                buyCollectable(e.target.dataset.name);
+            }
+        });
+
+        creatureDisplay.addEventListener('mouseenter', () => { customCursor.style.display = 'block'; });
+        creatureDisplay.addEventListener('mouseleave', () => { customCursor.style.display = 'none'; });
+        creatureDisplay.addEventListener('mousemove', (e) => {
+            resetInactivityTimer();
+            const rect = creatureDisplay.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            customCursor.style.left = `${mouseX}px`;
+            customCursor.style.top = `${mouseY}px`;
+
+            if (!gameState.isAlive) return;
+
+            const dx = ballState.x - mouseX;
+            const dy = ballState.y - mouseY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < 80) {
+                const angle = Math.atan2(dy, dx);
+                const force = 15 * (1 - distance / 80);
+                ballState.vx += Math.cos(angle) * force;
+                ballState.vy += Math.sin(angle) * force;
+            }
+        });
+
+        // --- Drag and Drop Listeners for Collectables ---
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.classList.contains('collectable')) {
+                // Can't drag items while pet is carrying them
+                if (creatureState.petCarryingItem === e.target) return;
+
+                draggedItem = e.target;
+                draggedItem.classList.add('dragging');
+
+                const rect = draggedItem.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (draggedItem) {
+                e.preventDefault(); // Prevent text selection
+                const containerRect = gameContainer.getBoundingClientRect();
+                let x = e.clientX - containerRect.left - offsetX;
+                let y = e.clientY - containerRect.top - offsetY;
+
+                // Constrain to game container
+                x = Math.max(0, Math.min(x, containerRect.width - draggedItem.offsetWidth));
+                y = Math.max(0, Math.min(y, containerRect.height - draggedItem.offsetHeight));
+
+                draggedItem.style.left = `${x}px`;
+                draggedItem.style.top = `${y}px`;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (draggedItem) {
+                draggedItem.classList.remove('dragging');
+                draggedItem = null;
+            }
+        });
+
+    </script>
+</body>
+
+</html>
